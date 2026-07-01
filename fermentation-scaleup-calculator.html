@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fermentation Scale-Up Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14181b; --panel:#1c2226; --panel-2:#20272b; --border:#2c363c; --border-soft:#242c31;
+    --amber:#d98b3f; --teal:#4fb8a6; --red:#d1554a; --text:#eef1ee; --muted:#90999e; --muted-2:#626d72;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(217,139,63,0.06), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(79,184,166,0.05), transparent 55%),
+      var(--bg);
+    color:var(--text); font-family:'IBM Plex Sans', sans-serif; -webkit-font-smoothing:antialiased; min-height:100vh;
+  }
+  .wrap{max-width:1220px;margin:0 auto;padding:36px 20px 80px;}
+  header{margin-bottom:28px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-bottom:10px;display:flex;gap:10px;align-items:center;}
+  .eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);display:inline-block;}
+  h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0 0 12px;letter-spacing:-0.01em;}
+  h1 span{color:var(--amber);}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.55;max-width:720px;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media (max-width:900px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--border);border-radius:10px;padding:22px 22px 24px;position:relative;overflow:hidden;margin-bottom:20px;}
+  .panel::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(217,139,63,0.35),transparent);}
+  .panel-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--text);display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px;flex-wrap:wrap;}
+  .tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted-2);border:1px solid var(--border);padding:3px 8px;border-radius:20px;letter-spacing:.04em;white-space:nowrap;}
+
+  .subhead{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-2);margin:18px 0 10px;padding-top:14px;border-top:1px dashed var(--border-soft);}
+  .subhead:first-of-type{border-top:none;padding-top:0;margin-top:0;}
+
+  .field{margin-bottom:13px;}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.02em;}
+  .field label .unit{font-family:'IBM Plex Mono',monospace;color:var(--muted-2);font-size:10.5px;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  @media (max-width:480px){.row3{grid-template-columns:1fr 1fr;}}
+
+  input[type=number],select{width:100%;background:#12171a;border:1px solid var(--border);color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:13.5px;padding:9px 10px;border-radius:6px;outline:none;transition:border-color .15s;}
+  input[type=number]:disabled{color:var(--muted);opacity:.75;}
+  input[type=number]:focus,select:focus{border-color:var(--amber);}
+  select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2390999e'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:26px;}
+
+  .toggle-row{display:flex;align-items:center;gap:10px;margin:4px 0 14px;font-size:12px;color:var(--muted);}
+  .switch{position:relative;width:36px;height:20px;flex:none;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;cursor:pointer;inset:0;background:#12171a;border:1px solid var(--border);border-radius:20px;transition:.15s;}
+  .slider::before{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--muted-2);border-radius:50%;transition:.15s;}
+  .switch input:checked + .slider{border-color:var(--teal);}
+  .switch input:checked + .slider::before{transform:translateX(16px);background:var(--teal);}
+
+  .hint{font-size:11px;color:var(--muted-2);margin:-6px 0 14px;line-height:1.45;}
+  .inline-flag{margin-left:6px;}
+
+  .vessel-stage{display:flex;align-items:flex-end;justify-content:center;gap:60px;height:230px;margin:6px 0 4px;flex-wrap:wrap;}
+  .vessel-col{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .vessel-label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.04em;}
+  .vessel-dims{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted-2);text-align:center;line-height:1.5;}
+
+  .readout-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px;}
+  @media (max-width:760px){.readout-strip{grid-template-columns:repeat(2,1fr);}}
+  .readout{background:#12171a;border:1px solid var(--border-soft);border-radius:8px;padding:11px 13px;}
+  .readout .k{font-size:10px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;}
+  .readout .v{font-family:'IBM Plex Mono',monospace;font-size:16.5px;font-weight:500;color:var(--text);}
+  .readout .v small{font-size:11px;color:var(--muted);font-weight:400;}
+
+  .scenarios{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:4px;}
+  @media (max-width:900px){.scenarios{grid-template-columns:1fr;}}
+  .scenario{border-radius:10px;padding:22px;position:relative;border:1px solid var(--border);background:linear-gradient(180deg,var(--panel-2),var(--panel));}
+  .scenario.pv{border-top:2px solid var(--amber);}
+  .scenario.tip{border-top:2px solid var(--teal);}
+  .scenario h3{font-family:'Space Grotesk',sans-serif;font-size:16.5px;margin:0 0 4px;font-weight:600;}
+  .scenario .desc{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.5;}
+  .kpi-list{display:flex;flex-direction:column;gap:0;}
+  .kpi{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border-soft);gap:10px;flex-wrap:wrap;}
+  .kpi:last-child{border-bottom:none;}
+  .kpi .label{font-size:12px;color:var(--muted);}
+  .kpi .val{font-family:'IBM Plex Mono',monospace;font-size:13.5px;text-align:right;}
+  .kpi .val small{color:var(--muted-2);font-size:10.5px;margin-left:2px;}
+  .kpi-group-title{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted-2);margin:14px 0 4px;}
+  .kpi-group-title:first-child{margin-top:0;}
+
+  .flag{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-family:'IBM Plex Mono',monospace;padding:2px 7px;border-radius:20px;margin-left:6px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;}
+  .flag.ok{background:rgba(79,184,166,0.12);color:var(--teal);border:1px solid rgba(79,184,166,0.3);}
+  .flag.warn{background:rgba(217,139,63,0.12);color:var(--amber);border:1px solid rgba(217,139,63,0.3);}
+  .flag.high{background:rgba(209,85,74,0.12);color:var(--red);border:1px solid rgba(209,85,74,0.3);}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--border-soft);}
+  th{color:var(--muted-2);font-weight:500;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;}
+  td{color:var(--text);}
+  td.mono,th.mono{font-family:'IBM Plex Mono',monospace;}
+  .ref-note{font-size:11.5px;color:var(--muted-2);margin-top:12px;line-height:1.6;}
+
+  footer{margin-top:30px;font-size:11px;color:var(--muted-2);line-height:1.75;border-top:1px solid var(--border-soft);padding-top:18px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Scale-up console</div>
+    <h1>Microbial Fermentation <span>Scale-Up</span></h1>
+    <p class="sub">Full vessel and impeller geometry, power draw, and micro-mixing estimates for two classic stirred-tank scale-up criteria &mdash; constant power/volume and constant tip speed &mdash; based on 6-blade Rushton-type geometry and turbulent-regime correlations.</p>
+  </header>
+
+  <!-- FLUID & INTERFACIAL PROPERTIES -->
+  <div class="panel">
+    <div class="panel-title">Fluid &amp; interfacial properties <span class="tag">SHARED — SAME BROTH BOTH SCALES</span></div>
+    <div class="row3">
+      <div class="field">
+        <label>Density, &rho; <span class="unit">kg/m&sup3;</span></label>
+        <input type="number" id="rho" value="1000" min="1" step="any">
+      </div>
+      <div class="field">
+        <label>Viscosity, &mu; <span class="unit">cP (mPa&middot;s)</span></label>
+        <input type="number" id="mu" value="5" min="0.01" step="any">
+      </div>
+      <div class="field">
+        <label>Surface / interfacial tension, &sigma; <span class="unit">mN/m</span></label>
+        <input type="number" id="sigma" value="70" min="0.1" step="any">
+      </div>
+    </div>
+    <div class="subhead">Micro-mixing correlation constants</div>
+    <div class="row2">
+      <div class="field">
+        <label>Impeller-zone dissipation factor, &epsilon;<sub>max</sub>/&epsilon;<sub>avg</sub> <span class="unit">–</span></label>
+        <input type="number" id="epsFactor" value="20" min="1" step="any">
+      </div>
+      <div class="field">
+        <label>Hinze breakup constant, C <span class="unit">–</span></label>
+        <input type="number" id="hinzeC" value="0.725" min="0.01" step="any">
+      </div>
+    </div>
+    <div class="hint">&epsilon;<sub>max</sub>/&epsilon;<sub>avg</sub> is strongly impeller- and correlation-dependent &mdash; literature values span roughly 5&ndash;70 for turbine impellers (default 20 is a mid-range Rushton estimate). The Hinze constant (default 0.725) sets d<sub>max</sub> in the drop/bubble breakup correlation; treat both as adjustable, not fixed.</div>
+  </div>
+
+  <div class="grid">
+    <!-- SMALL SCALE PANEL -->
+    <div class="panel">
+      <div class="panel-title">Bench / pilot scale <span class="tag">SCALE 1</span></div>
+
+      <div class="field">
+        <label>Reference vessel preset</label>
+        <select id="preset1">
+          <option value="custom">Custom geometry</option>
+          <option value="15">SPX TechFors-S — 15 L</option>
+          <option value="30">SPX TechFors-S — 30 L</option>
+          <option value="42">SPX TechFors-S — 42 L</option>
+        </select>
+      </div>
+
+      <div class="subhead">Vessel</div>
+      <div class="row2">
+        <div class="field">
+          <label>Working volume <span class="unit">L</span></label>
+          <input type="number" id="V1" value="10" min="0.01" step="any">
+        </div>
+        <div class="field">
+          <label>Vessel diameter, T <span class="unit">mm</span></label>
+          <input type="number" id="T1" value="200" min="1" step="any">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Vessel height, H <span class="unit">mm</span></label>
+          <input type="number" id="H1" value="508" min="1" step="any">
+        </div>
+        <div class="field">
+          <label>H/D ratio <span class="unit">–</span></label>
+          <input type="number" id="HD1" value="" disabled>
+        </div>
+      </div>
+
+      <div class="subhead">Impeller</div>
+      <div class="row2">
+        <div class="field">
+          <label>Impeller diameter, D<sub>imp</sub> <span class="unit">mm</span></label>
+          <input type="number" id="D1" value="66" min="1" step="any">
+        </div>
+        <div class="field">
+          <label>Agitation speed <span class="unit">rpm</span></label>
+          <input type="number" id="N1" value="600" min="0.01" step="any">
+        </div>
+      </div>
+      <div class="field">
+        <label>Impeller type</label>
+        <select id="impellerType">
+          <option value="5.2">Rushton (flat-blade disc turbine) — Np ≈ 5.2</option>
+          <option value="2.7">Curved-blade disc turbine (CD-6) — Np ≈ 2.7</option>
+          <option value="1.3">Pitched-blade turbine, 45° — Np ≈ 1.3</option>
+          <option value="0.55">Hydrofoil (e.g. A315 / A310) — Np ≈ 0.55</option>
+          <option value="0.4">Marine propeller — Np ≈ 0.4</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+      <div class="field" id="customNpField" style="display:none;">
+        <label>Custom power number Np <span class="unit">–</span></label>
+        <input type="number" id="NpCustom" value="5.2" min="0.01" step="any">
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>Blade width <span class="unit">mm</span></label>
+          <input type="number" id="bw1" value="13" min="0" step="any">
+        </div>
+        <div class="field">
+          <label>Blade length <span class="unit">mm</span></label>
+          <input type="number" id="bl1" value="16" min="0" step="any">
+        </div>
+        <div class="field">
+          <label>Disc diameter <span class="unit">mm</span></label>
+          <input type="number" id="discD1" value="" disabled>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>Impellers on shaft <span class="unit">n</span></label>
+          <input type="number" id="nImp1" value="1" min="1" step="1">
+        </div>
+        <div class="field">
+          <label>Off-bottom clearance <span class="unit">mm</span></label>
+          <input type="number" id="clr1" value="67" min="0" step="any">
+        </div>
+        <div class="field">
+          <label>Impeller spacing <span class="unit">mm</span></label>
+          <input type="number" id="spc1" value="0" min="0" step="any">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" id="baffled1" checked><span class="slider"></span></label>
+        Fully baffled vessel (4 baffles) — required for Np correlations below to hold
+      </div>
+
+      <div class="subhead">Operating range <span style="text-transform:none;letter-spacing:0;">(optional — used to flag scenarios outside equipment limits)</span></div>
+      <div class="row2">
+        <div class="field">
+          <label>Min / max working volume <span class="unit">L</span></label>
+          <div class="row2"><input type="number" id="minWV1" value="3"><input type="number" id="maxWV1" value="10"></div>
+        </div>
+        <div class="field">
+          <label>Min / max agitation <span class="unit">rpm</span></label>
+          <div class="row2"><input type="number" id="minRPM1" value="20"><input type="number" id="maxRPM1" value="1500"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Feed flow rate, F<sub>1</sub> <span class="unit">mL/min (optional)</span></label>
+        <input type="number" id="F1" value="" min="0" step="any">
+      </div>
+    </div>
+
+    <!-- LARGE SCALE PANEL -->
+    <div class="panel">
+      <div class="panel-title">Production scale <span class="tag">SCALE 2</span></div>
+
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" id="geoSim" checked><span class="slider"></span></label>
+        Assume geometric similarity — auto-scale T, H, D<sub>imp</sub> from volume ratio
+      </div>
+
+      <div class="subhead">Vessel</div>
+      <div class="row2">
+        <div class="field">
+          <label>Working volume <span class="unit">L</span></label>
+          <input type="number" id="V2" value="10000" min="0.01" step="any">
+        </div>
+        <div class="field">
+          <label>Vessel diameter, T <span class="unit">mm</span></label>
+          <input type="number" id="T2" value="" disabled>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Vessel height, H <span class="unit">mm</span></label>
+          <input type="number" id="H2" value="" disabled>
+        </div>
+        <div class="field">
+          <label>H/D ratio <span class="unit">–</span></label>
+          <input type="number" id="HD2" value="" disabled>
+        </div>
+      </div>
+
+      <div class="subhead">Impeller</div>
+      <div class="row2">
+        <div class="field">
+          <label>Impeller diameter, D<sub>imp</sub> <span class="unit">mm</span></label>
+          <input type="number" id="D2" value="" disabled>
+        </div>
+        <div class="field">
+          <label>Impellers on shaft <span class="unit">n</span></label>
+          <input type="number" id="nImp2" value="1" min="1" step="1">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Off-bottom clearance <span class="unit">mm</span></label>
+          <input type="number" id="clr2" value="" disabled>
+        </div>
+        <div class="field">
+          <label>Impeller spacing <span class="unit">mm</span></label>
+          <input type="number" id="spc2" value="" disabled>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" id="baffled2" checked><span class="slider"></span></label>
+        Fully baffled vessel (4 baffles)
+      </div>
+
+      <div class="subhead">Operating range <span style="text-transform:none;letter-spacing:0;">(optional)</span></div>
+      <div class="row2">
+        <div class="field">
+          <label>Min / max working volume <span class="unit">L</span></label>
+          <div class="row2"><input type="number" id="minWV2" value=""><input type="number" id="maxWV2" value=""></div>
+        </div>
+        <div class="field">
+          <label>Min / max agitation <span class="unit">rpm</span></label>
+          <div class="row2"><input type="number" id="minRPM2" value=""><input type="number" id="maxRPM2" value=""></div>
+        </div>
+      </div>
+      <div class="hint">Leave operating-range fields blank to skip equipment-limit flags for that scale.</div>
+    </div>
+  </div>
+
+  <!-- VESSEL VISUAL -->
+  <div class="panel">
+    <div class="panel-title">Vessel comparison <span class="tag">TO SCALE, BY VESSEL DIAMETER &amp; HEIGHT</span></div>
+    <div class="vessel-stage" id="vesselStage"></div>
+  </div>
+
+  <!-- BASELINE READOUTS -->
+  <div class="panel">
+    <div class="panel-title">Scale 1 baseline <span class="tag">UNGASSED</span></div>
+    <div class="kpi-group-title">Power &amp; hydrodynamics</div>
+    <div class="readout-strip" id="baselineReadouts"></div>
+    <div class="kpi-group-title">Micro-mixing &amp; dispersed-phase estimate</div>
+    <div class="readout-strip" id="baselineReadouts2"></div>
+  </div>
+
+  <!-- SCENARIOS -->
+  <div class="scenarios">
+    <div class="scenario pv">
+      <h3>Match power / volume</h3>
+      <div class="desc">Holds P/V constant — the traditional criterion for oxygen transfer (k<sub>L</sub>a). Agitator speed drops sharply with size, so tip speed and eddy/drop size shift accordingly.</div>
+      <div class="kpi-list" id="pvKpis"></div>
+    </div>
+    <div class="scenario tip">
+      <h3>Match tip speed</h3>
+      <div class="desc">Holds tip speed (&pi;&middot;N&middot;D) constant — a common criterion for shear-sensitive systems. P/V and k<sub>L</sub>a typically fall off steeply at large scale.</div>
+      <div class="kpi-list" id="tipKpis"></div>
+    </div>
+  </div>
+
+  <!-- FEED RATE -->
+  <div class="panel" id="feedPanel" style="display:none;">
+    <div class="panel-title">Specific feed rate scaling <span class="tag">CONSTANT F/V</span></div>
+    <div class="readout-strip" id="feedReadouts"></div>
+    <div class="ref-note">Scaled assuming a constant specific feed rate (F/V) between scales — one common (though not universal) criterion for substrate or induction feed scale-up. Confirm against your actual feeding strategy (e.g. constant specific growth rate control).</div>
+  </div>
+
+  <!-- REFERENCE -->
+  <div class="panel">
+    <div class="panel-title">Reference ranges <span class="tag">RULE OF THUMB</span></div>
+    <table>
+      <thead><tr><th>Criterion</th><th class="mono">Typical range</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>Power per volume (P/V)</td><td class="mono">1 – 10 kW/m³</td><td>Common industrial aerobic fermentation window, oxygen-transfer driven</td></tr>
+        <tr><td>Tip speed — robust microbes</td><td class="mono">&lt; 6 – 7.5 m/s</td><td>Bacteria/yeast generally tolerate higher shear than mammalian cells</td></tr>
+        <tr><td>Tip speed — shear-sensitive / filamentous</td><td class="mono">&lt; 3.2 m/s</td><td>Classic "10 ft/s" guideline; mycelial or fragile morphology</td></tr>
+        <tr><td>Reynolds number</td><td class="mono">&gt; 10,000</td><td>Fully turbulent regime — required for constant-Np assumption</td></tr>
+        <tr><td>D<sub>imp</sub>/T ratio</td><td class="mono">0.25 – 0.70</td><td>Standard range over which turbine Np correlations were fitted</td></tr>
+      </tbody>
+    </table>
+
+    <div class="subhead">SPX TechFors-S reference vessels (from uploaded template)</div>
+    <table>
+      <thead><tr><th>Vessel</th><th class="mono">Max WV (L)</th><th class="mono">D (mm)</th><th class="mono">H (mm)</th><th class="mono">H/D</th><th class="mono">D<sub>imp</sub> (mm)</th><th class="mono">Agitation range (rpm)</th></tr></thead>
+      <tbody>
+        <tr><td>15 L</td><td class="mono">10</td><td class="mono">200</td><td class="mono">508</td><td class="mono">2.5:1</td><td class="mono">66</td><td class="mono">20 – 1500</td></tr>
+        <tr><td>30 L</td><td class="mono">20</td><td class="mono">250</td><td class="mono">646</td><td class="mono">2.5:1</td><td class="mono">80</td><td class="mono">20 – 1200</td></tr>
+        <tr><td>42 L</td><td class="mono">30</td><td class="mono">267</td><td class="mono">761</td><td class="mono">2.9:1</td><td class="mono">89</td><td class="mono">20 – 1200</td></tr>
+      </tbody>
+    </table>
+    <div class="ref-note">These are general engineering heuristics, not fixed limits — actual tolerance is strain-, morphology-, and process-specific and should be confirmed experimentally. Power numbers assume fully turbulent, fully baffled, single-phase (ungassed) power draw; gassing typically reduces actual draw to roughly 40–70% of the ungassed value.</div>
+  </div>
+
+  <footer>
+    Ungassed power: P = N<sub>p</sub>&middot;&rho;&middot;N&sup3;&middot;D<sub>imp</sub>&#8309;&middot;n per shaft. Tip speed = &pi;&middot;N&middot;D<sub>imp</sub>. Reynolds number Re = &rho;&middot;N&middot;D<sub>imp</sub>&sup2;/&mu;. Weber number We = &rho;&middot;N&sup2;&middot;D<sub>imp</sub>&sup3;/&sigma;. Average energy dissipation rate &epsilon;<sub>avg</sub> = P/(&rho;&middot;V); impeller-zone estimate &epsilon;<sub>max</sub> = &epsilon;<sub>avg</sub>&middot;(user factor). Kolmogorov microscale &eta; = (&nu;&sup3;/&epsilon;)^(1/4). Maximum stable drop/bubble diameter (Hinze): d<sub>max</sub> = C&middot;(&sigma;/&rho;)^0.6&middot;&epsilon;^&minus;0.4; Sauter mean diameter d&#8323;&sup2; = 0.64&middot;d<sub>max</sub>. Scale-up speeds solved by holding P/V or tip speed constant between Scale 1 and Scale 2 for the geometry entered above. First-pass engineering estimates for scoping and comparison — not a substitute for pilot verification, gassed-power measurement, or mixing-time / bubble-size studies.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const val = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : NaN; };
+
+  const PRESETS = {
+    15: {V:10, T:200, H:508, D:66, bw:13, bl:16, clr:67, minWV:3, maxWV:10, minRPM:20, maxRPM:1500},
+    30: {V:20, T:250, H:646, D:80, bw:16, bl:20, clr:83, minWV:5.3, maxWV:20, minRPM:20, maxRPM:1200},
+    42: {V:30, T:267, H:761, D:89, bw:18, bl:23, clr:89, minWV:6,   maxWV:30, minRPM:20, maxRPM:1200}
+  };
+
+  $('preset1').addEventListener('change', () => {
+    const p = PRESETS[$('preset1').value];
+    if(p){
+      $('V1').value = p.V; $('T1').value = p.T; $('H1').value = p.H; $('D1').value = p.D;
+      $('bw1').value = p.bw; $('bl1').value = p.bl; $('clr1').value = p.clr;
+      $('minWV1').value = p.minWV; $('maxWV1').value = p.maxWV;
+      $('minRPM1').value = p.minRPM; $('maxRPM1').value = p.maxRPM;
+    }
+    compute();
+  });
+
+  const impellerType = $('impellerType');
+  const customNpField = $('customNpField');
+  impellerType.addEventListener('change', () => {
+    customNpField.style.display = impellerType.value === 'custom' ? 'block' : 'none';
+    compute();
+  });
+
+  const geoSim = $('geoSim');
+  const scale2Auto = ['T2','H2','D2','clr2','spc2'];
+  geoSim.addEventListener('change', () => {
+    scale2Auto.forEach(id => $(id).disabled = geoSim.checked);
+    compute();
+  });
+
+  const allInputs = ['V1','T1','H1','D1','bw1','bl1','nImp1','clr1','spc1','baffled1',
+    'minWV1','maxWV1','minRPM1','maxRPM1','F1',
+    'V2','T2','H2','D2','nImp2','clr2','spc2','baffled2','minWV2','maxWV2','minRPM2','maxRPM2',
+    'rho','mu','sigma','epsFactor','hinzeC','NpCustom'];
+  allInputs.forEach(id => { const el = $(id); if(el){ el.addEventListener('input', compute); el.addEventListener('change', compute);} });
+
+  function getNp(){
+    if(impellerType.value === 'custom') return val('NpCustom') || 0;
+    return parseFloat(impellerType.value);
+  }
+
+  function flagPV(pv){ if(pv < 0.5) return {cls:'warn',txt:'low'}; if(pv <= 10) return {cls:'ok',txt:'typical'}; return {cls:'high',txt:'high'}; }
+  function flagTip(v){ if(v <= 3.2) return {cls:'ok',txt:'gentle'}; if(v <= 7.5) return {cls:'warn',txt:'moderate'}; return {cls:'high',txt:'high shear'}; }
+  function flagRe(re){ if(re >= 10000) return {cls:'ok',txt:'turbulent'}; if(re >= 1000) return {cls:'warn',txt:'transitional'}; return {cls:'high',txt:'laminar'}; }
+  function flagRatio(r){ if(r>=0.25 && r<=0.70) return {cls:'ok',txt:'in range'}; if(r>=0.18 && r<=0.80) return {cls:'warn',txt:'borderline'}; return {cls:'high',txt:'out of range'}; }
+  function flagRegime(ratio){ if(ratio>10) return {cls:'ok',txt:'inertial subrange'}; if(ratio>1) return {cls:'warn',txt:'transitional'}; return {cls:'high',txt:'viscous subrange'}; }
+  function flagRange(v, lo, hi){
+    if(!isFinite(lo) || !isFinite(hi) || lo<=0 || hi<=0) return null;
+    if(v < lo || v > hi) return {cls:'high', txt:'outside range'};
+    return {cls:'ok', txt:'in range'};
+  }
+
+  function fmt(n, d=2){
+    if(!isFinite(n)) return '—';
+    if(Math.abs(n) >= 1000) return n.toLocaleString(undefined,{maximumFractionDigits:0});
+    return n.toLocaleString(undefined,{maximumFractionDigits:d});
+  }
+  function flagHtml(f){ return f ? `<span class="flag ${f.cls}">${f.txt}</span>` : ''; }
+
+  function drawVessels(T1,H1,T2,H2){
+    const maxT = Math.max(T1,T2), maxPxW = 140;
+    const scale = maxPxW / maxT;
+    function vessel(Tmm,Hmm,Dratio,label){
+      const w = Math.max(26, Tmm*scale);
+      const h = Math.max(40, Hmm*scale);
+      const impW = w*Dratio;
+      const impY = h*0.6;
+      return `<svg width="${w+16}" height="${h+16}" viewBox="0 0 ${w+16} ${h+16}">
+        <defs><linearGradient id="liq-${label}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3a2a17"/><stop offset="100%" stop-color="#7a4a1f"/></linearGradient></defs>
+        <rect x="8" y="6" width="${w}" height="${h}" rx="${Math.min(w,h)*0.08}" fill="url(#liq-${label})" stroke="#3a4046" stroke-width="1.4"/>
+        <rect x="8" y="6" width="${w}" height="${h*0.12}" rx="${Math.min(w,h)*0.08}" fill="#20272b" opacity="0.55"/>
+        <line x1="${8+w/2}" y1="6" x2="${8+w/2}" y2="${6+impY}" stroke="#c7cdd0" stroke-width="1.3"/>
+        <line x1="${8+w/2-impW/2}" y1="${6+impY}" x2="${8+w/2+impW/2}" y2="${6+impY}" stroke="#d98b3f" stroke-width="3" stroke-linecap="round"/>
+      </svg>`;
+    }
+    $('vesselStage').innerHTML = `
+      <div class="vessel-col">${vessel(T1,H1, val('D1')/T1 || 0.33,'a')}
+        <div class="vessel-label">Scale 1</div>
+        <div class="vessel-dims">T ${fmt(T1,0)} mm &middot; H ${fmt(H1,0)} mm<br>H/D ${fmt(H1/T1,2)}</div>
+      </div>
+      <div class="vessel-col">${vessel(T2,H2, (val('D2')||val('D1')*(T2/T1))/T2 || 0.33,'b')}
+        <div class="vessel-label">Scale 2</div>
+        <div class="vessel-dims">T ${fmt(T2,0)} mm &middot; H ${fmt(H2,0)} mm<br>H/D ${fmt(H2/T2,2)}</div>
+      </div>`;
+  }
+
+  function metrics(N_rps, D_m, V_m3, nImp, rho, mu, sigma, epsFactor, hinzeC){
+    const P = getNp()*rho*Math.pow(N_rps,3)*Math.pow(D_m,5)*nImp;
+    const PVw = P/V_m3;
+    const PVkW = PVw/1000;
+    const tip = Math.PI*N_rps*D_m;
+    const Re = rho*N_rps*D_m*D_m/mu;
+    const We = rho*N_rps*N_rps*Math.pow(D_m,3)/sigma;
+    const epsAvg = PVw/rho;
+    const epsMax = epsAvg*epsFactor;
+    const nu = mu/rho;
+    const eta_m = Math.pow(Math.pow(nu,3)/epsMax, 0.25);
+    const dmax_m = hinzeC*Math.pow(sigma/rho,0.6)*Math.pow(epsMax,-0.4);
+    const d32_m = 0.64*dmax_m;
+    return {P, PVkW, tip, Re, We, epsAvg, epsMax, eta_um: eta_m*1e6, dmax_um: dmax_m*1e6, d32_um: d32_m*1e6, N_rpm: N_rps*60};
+  }
+
+  function compute(){
+    const V1L=val('V1'), T1mm=val('T1'), H1mm=val('H1'), D1mm=val('D1'), N1rpm=val('N1');
+    const nImp1=val('nImp1')||1, rho=val('rho'), muCp=val('mu'), sigmaMnM=val('sigma');
+    const epsFactor=val('epsFactor'), hinzeC=val('hinzeC');
+    const V2L=val('V2');
+
+    if([V1L,T1mm,H1mm,D1mm,N1rpm,rho,muCp,sigmaMnM,epsFactor,hinzeC,V2L].some(v=>!isFinite(v)||v<=0)) return;
+
+    let T2mm,H2mm,D2mm,nImp2,clr2mm,spc2mm;
+    if(geoSim.checked){
+      const ratio = Math.pow(V2L/V1L, 1/3);
+      T2mm = T1mm*ratio; H2mm = H1mm*ratio; D2mm = D1mm*ratio;
+      const clr1 = val('clr1'), spc1 = val('spc1');
+      clr2mm = isFinite(clr1) ? clr1*ratio : NaN;
+      spc2mm = isFinite(spc1) ? spc1*ratio : NaN;
+      $('T2').value=T2mm.toFixed(1); $('H2').value=H2mm.toFixed(1); $('D2').value=D2mm.toFixed(1);
+      $('HD2').value=(H2mm/T2mm).toFixed(2);
+      $('clr2').value = isFinite(clr2mm)?clr2mm.toFixed(1):'';
+      $('spc2').value = isFinite(spc2mm)?spc2mm.toFixed(1):'';
+      nImp2 = nImp1; $('nImp2').value = nImp1;
+    } else {
+      T2mm=val('T2'); H2mm=val('H2'); D2mm=val('D2');
+      clr2mm=val('clr2'); spc2mm=val('spc2');
+      nImp2 = val('nImp2')||1;
+      if([T2mm,H2mm,D2mm].some(v=>!isFinite(v)||v<=0)) return;
+    }
+    $('HD1').value = (H1mm/T1mm).toFixed(2);
+    const discD1 = D1mm - 2*(val('bl1')||0);
+    $('discD1').value = isFinite(discD1)?discD1.toFixed(1):'';
+
+    const rhoV=rho, muPas=muCp/1000, sigmaNm=sigmaMnM/1000;
+    const V1=V1L/1000, V2=V2L/1000;
+    const D1=D1mm/1000, D2=D2mm/1000;
+    const T1=T1mm/1000, T2=T2mm/1000;
+    const N1=N1rpm/60;
+
+    const base = metrics(N1, D1, V1, nImp1, rhoV, muPas, sigmaNm, epsFactor, hinzeC);
+    const N2_pv = N1*Math.pow(D1/D2, 2/3);
+    const pv = metrics(N2_pv, D2, V2, nImp2, rhoV, muPas, sigmaNm, epsFactor, hinzeC);
+    const N2_tip = N1*(D1/D2);
+    const tp = metrics(N2_tip, D2, V2, nImp2, rhoV, muPas, sigmaNm, epsFactor, hinzeC);
+
+    // Dimp/T ratio flags
+    const ratio1 = D1mm/T1mm, ratio2 = D2mm/T2mm;
+    const r1f = flagRatio(ratio1), r2f = flagRatio(ratio2);
+
+    $('baselineReadouts').innerHTML = `
+      <div class="readout"><div class="k">Power / volume</div><div class="v">${fmt(base.PVkW,2)} <small>kW/m³</small></div></div>
+      <div class="readout"><div class="k">Tip speed</div><div class="v">${fmt(base.tip,2)} <small>m/s</small></div></div>
+      <div class="readout"><div class="k">Reynolds no.</div><div class="v">${base.Re>=1000?fmt(base.Re/1000,1)+'k':fmt(base.Re,0)}</div></div>
+      <div class="readout"><div class="k">D<sub>imp</sub>/T ratio</div><div class="v">${fmt(ratio1,2)} ${flagHtml(r1f)}</div></div>
+    `;
+    $('baselineReadouts2').innerHTML = `
+      <div class="readout"><div class="k">Weber number</div><div class="v">${fmt(base.We,0)}</div></div>
+      <div class="readout"><div class="k">&epsilon; avg / impeller zone</div><div class="v">${fmt(base.epsAvg,2)} <small>/ ${fmt(base.epsMax,1)} m²/s³</small></div></div>
+      <div class="readout"><div class="k">Kolmogorov length, &eta;</div><div class="v">${fmt(base.eta_um,1)} <small>&micro;m</small></div></div>
+      <div class="readout"><div class="k">Sauter d₃₂ (d<sub>max</sub> ${fmt(base.dmax_um,0)}&micro;m)</div><div class="v">${fmt(base.d32_um,1)} <small>&micro;m</small></div></div>
+    `;
+
+    function kpiBlock(sc, ratioT, ratioFlag){
+      const pvF=flagPV(sc.PVkW), tipF=flagTip(sc.tip), reF=flagRe(sc.Re);
+      const regime = sc.dmax_um/sc.eta_um, regF = flagRegime(regime);
+      return `
+        <div class="kpi-group-title">Power &amp; hydrodynamics</div>
+        <div class="kpi"><div class="label">Agitator speed</div><div class="val">${fmt(sc.N_rpm,0)} <small>rpm</small></div></div>
+        <div class="kpi"><div class="label">Power / volume</div><div class="val">${fmt(sc.PVkW,2)} <small>kW/m³</small>${flagHtml(pvF)}</div></div>
+        <div class="kpi"><div class="label">Tip speed</div><div class="val">${fmt(sc.tip,2)} <small>m/s</small>${flagHtml(tipF)}</div></div>
+        <div class="kpi"><div class="label">Reynolds no.</div><div class="val">${sc.Re>=1000?fmt(sc.Re/1000,1)+'k':fmt(sc.Re,0)}${flagHtml(reF)}</div></div>
+        <div class="kpi"><div class="label">D<sub>imp</sub>/T ratio</div><div class="val">${fmt(ratioT,2)}${flagHtml(ratioFlag)}</div></div>
+        <div class="kpi"><div class="label">Total power draw</div><div class="val">${fmt(sc.P/1000,2)} <small>kW</small></div></div>
+        <div class="kpi-group-title">Micro-mixing &amp; dispersed phase</div>
+        <div class="kpi"><div class="label">Weber number</div><div class="val">${fmt(sc.We,0)}</div></div>
+        <div class="kpi"><div class="label">&epsilon; (avg / impeller zone)</div><div class="val">${fmt(sc.epsAvg,2)} <small>/ ${fmt(sc.epsMax,1)} m²/s³</small></div></div>
+        <div class="kpi"><div class="label">Kolmogorov length &eta;</div><div class="val">${fmt(sc.eta_um,1)} <small>&micro;m</small></div></div>
+        <div class="kpi"><div class="label">Sauter diameter d₃₂</div><div class="val">${fmt(sc.d32_um,1)} <small>&micro;m</small>${flagHtml(regF)}</div></div>
+      `;
+    }
+
+    $('pvKpis').innerHTML = kpiBlock(pv, ratio2, r2f);
+    $('tipKpis').innerHTML = kpiBlock(tp, ratio2, r2f);
+
+    // append operating-range flags if provided
+    const minWV2=val('minWV2'), maxWV2=val('maxWV2'), minRPM2=val('minRPM2'), maxRPM2=val('maxRPM2');
+    const wvFlag = flagRange(V2L, minWV2, maxWV2);
+    [['pvKpis',pv],['tipKpis',tp]].forEach(([id,sc])=>{
+      const rpmFlag = flagRange(sc.N_rpm, minRPM2, maxRPM2);
+      if(wvFlag || rpmFlag){
+        let extra = '<div class="kpi-group-title">Equipment-limit check</div>';
+        if(wvFlag) extra += `<div class="kpi"><div class="label">Working volume vs. limits</div><div class="val">${fmt(V2L,1)} L${flagHtml(wvFlag)}</div></div>`;
+        if(rpmFlag) extra += `<div class="kpi"><div class="label">Agitation vs. limits</div><div class="val">${fmt(sc.N_rpm,0)} rpm${flagHtml(rpmFlag)}</div></div>`;
+        $(id).innerHTML += extra;
+      }
+    });
+
+    drawVessels(T1mm,H1mm,T2mm,H2mm);
+
+    // feed rate scaling
+    const F1 = val('F1');
+    if(isFinite(F1) && F1>0){
+      const F2 = F1*(V2L/V1L);
+      $('feedPanel').style.display='block';
+      $('feedReadouts').innerHTML = `
+        <div class="readout"><div class="k">Scale 1 feed rate</div><div class="v">${fmt(F1,2)} <small>mL/min</small></div></div>
+        <div class="readout"><div class="k">Specific feed rate F/V</div><div class="v">${fmt(F1/V1L*1000,3)} <small>mL/min/L</small></div></div>
+        <div class="readout"><div class="k">Scale 2 feed rate</div><div class="v">${fmt(F2,1)} <small>mL/min</small></div></div>
+        <div class="readout"><div class="k">Scale factor</div><div class="v">${fmt(V2L/V1L,0)}&times;</div></div>
+      `;
+    } else {
+      $('feedPanel').style.display='none';
+    }
+  }
+
+  scale2Auto.forEach(id => $(id).disabled = geoSim.checked);
+  compute();
+})();
+</script>
+</body>
+</html>
